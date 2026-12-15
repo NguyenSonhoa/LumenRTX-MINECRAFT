@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "lumenrtx",
+  "version": "${version}",
+  "name": "Lumen RTX",
+  "description": "Vulkan shadows and two-bounce diffuse path tracing for DLSS or FSR 3 Frame Generation in Minecraft 26.3.",
+  "environment": "client",
+  "entrypoints": {"client": ["vn.minerua.lumen.Lumen"]},
+  "mixins": ["lumenrtx.mixins.json"],
+  "depends": {
+    "minecraft": "26.3", "fabricloader": ">=0.19.5", "java": ">=25",
+    "fabric-api": "*", "salts_anti_aliasing": "=1.2"
+  },
+  "suggests": {"iris": ">=1.12.3", "sodium": ">=0.9.3"},
+  "breaks": {"iris": "<1.12.3", "sodium": "<0.9.3"}
+}

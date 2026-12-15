@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cacheexit",
+  "version": "1.0.0+26.3",
+  "name": "Cache Exit",
+  "description": "Allow normal client shutdown after saving the Baritone 26.3 world cache.",
+  "environment": "client",
+  "entrypoints": {"client": ["vn.minerua.cacheexit.CacheExit"]},
+  "mixins": ["cacheexit.mixins.json"],
+  "depends": {
+    "minecraft": "26.3", "fabricloader": ">=0.19.5", "java": ">=25",
+    "fabric-api": "*", "baritone-meteor": "=26.3-SNAPSHOT"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "required": true, "package": "vn.minerua.lumen.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["BackendMixin","DeviceMixin","DlssMixin","FsrMixin"],
+  "injectors": {"defaultRequire": 1}
+}

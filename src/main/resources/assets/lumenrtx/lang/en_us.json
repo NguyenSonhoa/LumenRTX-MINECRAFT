@@ -1,0 +1,21 @@
+{
+  "key.category.lumenrtx.video": "Lumen RTX",
+  "key.lumenrtx.dlss": "Cycle DLSS quality",
+  "key.lumenrtx.shadows": "Toggle ray-traced sun shadows",
+  "lumenrtx.off": "Ray-traced shadows off",
+  "lumenrtx.on": "Ray-traced sun shadows enabled",
+  "lumenrtx.unsupported": "Ray tracing unavailable on this device",
+  "lumenrtx.needs_dlss": "Enable DLSS, DLAA or FSR 3 Frame Generation",
+  "lumenrtx.vulkan": "Choose Vulkan in Video Settings and restart the game",
+  "lumenrtx.setup": "DLSS · %s · Open Anti Aliasing Settings → Set up DLSS",
+  "lumenrtx.disabled": "DLSS off · Ray tracing paused",
+  "key.lumenrtx.frames": "Toggle FSR 3 Frame Generation or return to previous mode",
+  "key.lumenrtx.paths": "Toggle diffuse path tracing",
+  "lumenrtx.paths_on": "Path tracing · Indirect lighting enabled",
+  "lumenrtx.paths_off": "Path tracing off",
+  "lumenrtx.fg_off": "Frame generation off · %s",
+  "lumenrtx.fg_pending": "FSR 3 selected · Checking for generated frames",
+  "lumenrtx.fg_confirmed": "FSR 3 · Generated frames confirmed",
+  "lumenrtx.fg_waiting": "FSR 3 · No extra frames confirmed yet",
+  "lumenrtx.fg_unavailable": "FSR 3 Frame Generation unavailable · %s"
+}

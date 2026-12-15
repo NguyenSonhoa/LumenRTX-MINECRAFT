@@ -1,0 +1,189 @@
+#version 460
+#extension GL_EXT_ray_query : require
+
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0) uniform accelerationStructureEXT scene;
+layout(set=0,binding=1) uniform sampler2D colorTex;
+layout(set=0,binding=2) uniform sampler2D depthTex;
+layout(std430,set=0,binding=3) writeonly buffer Pixels { uint pixels[]; };
+layout(std430,set=0,binding=4) readonly buffer Materials { uint voxels[]; };
+layout(std430,set=0,binding=5) buffer Lighting { uvec2 samples[]; };
+layout(push_constant) uniform Frame {
+    mat4 clipToCameraWorld;
+    vec4 eyeAndHdr;
+    vec4 sunAndStrength;
+    vec4 traceLimits;
+    vec4 passAndGrid;
+} frame;
+
+// The first pass estimates indirect radiance. The second pass filters it at
+// matching surface depths and composites it into the upscaler's input.
+struct Hit {
+    float t;
+    vec3 n;
+    vec3 albedo;
+    float emission;
+    uint face;
+};
+
+uint materialAt(vec3 p) {
+    int r = int(frame.passAndGrid.y);
+    int w = 2*r + 1;
+    int h = int(frame.passAndGrid.z + frame.passAndGrid.w) + 1;
+    ivec3 cell = ivec3(floor(p)) + ivec3(r, int(frame.passAndGrid.z), r);
+    if (any(lessThan(cell, ivec3(0))) || any(greaterThanEqual(cell, ivec3(w,h,w)))) return 0u;
+    return voxels[(cell.y * w + cell.z) * w + cell.x];
+}
+
+bool closest(vec3 origin, vec3 dir, float limit, out Hit hit) {
+    rayQueryEXT ray;
+    rayQueryInitializeEXT(ray, scene, gl_RayFlagsOpaqueEXT, 0xff, origin, 0.003, dir, limit);
+    while (rayQueryProceedEXT(ray)) {}
+    if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) return false;
+    hit.t = rayQueryGetIntersectionTEXT(ray, true);
+    // RayPass.writeCube emits four consecutive triangles for each principal axis.
+    uint axis = rayQueryGetIntersectionPrimitiveIndexEXT(ray, true) / 4u;
+    hit.n = vec3(0);
+    hit.n[axis] = dir[axis] < 0.0 ? 1.0 : -1.0;
+    hit.face = 1u + 2u * axis + uint(dir[axis] < 0.0);
+    uint m = materialAt(origin + dir*hit.t - hit.n*0.006);
+    if (m == 0u) return false;
+    vec3 rgb = unpackUnorm4x8(m).bgr;
+    hit.albedo = clamp(pow(rgb, vec3(2.2)), vec3(0.025), vec3(0.9));
+    hit.emission = float((m >> 24) - 1u) / 15.0;
+    return true;
+}
+
+bool sunVisible(vec3 origin) {
+    rayQueryEXT ray;
+    rayQueryInitializeEXT(ray, scene, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT,
+                          0xff, origin, 0.003, frame.sunAndStrength.xyz, 9.0);
+    while (rayQueryProceedEXT(ray)) {}
+    return rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT;
+}
+
+uint hash32(uint x) {
+    x ^= x >> 16; x *= 0x7feb352du;
+    x ^= x >> 15; x *= 0x846ca68bu;
+    return x ^ (x >> 16);
+}
+
+vec3 cosineDirection(vec3 n, uint seed) {
+    vec2 u = vec2(seed & 65535u, seed >> 16) / 65536.0;
+    vec3 tangent = abs(n.y) > 0.5 ? vec3(1,0,0) : vec3(0,1,0);
+    float phi = u.y * 6.2831853;
+    return n * sqrt(1.0-u.x) + sqrt(u.x)*(cos(phi)*tangent + sin(phi)*cross(n,tangent));
+}
+
+vec3 integrate(vec3 p, vec3 n, uint seed, float daylight) {
+    vec3 transport = vec3(1);
+    vec3 radiance = vec3(0);
+    for (uint bounce = 0u; bounce < 2u; ++bounce) {
+        vec3 dir = cosineDirection(n, hash32(seed + 0x9e3779b9u*bounce));
+        Hit next;
+        if (!closest(p, dir, 8.0, next)) {
+            // Open space in the local scene approximates the sky environment.
+            radiance += transport * vec3(0.43,0.58,0.8) * daylight * max(dir.y,0.0);
+            break;
+        }
+        n = next.n;
+        p += dir * next.t + n * 0.008;
+        radiance += transport * mix(next.albedo,vec3(1),0.3) * next.emission * next.emission * 5.0;
+        // Lambertian BRDF times cosine divided by the cosine-weighted PDF equals albedo.
+        transport *= next.albedo;
+        float cosine = dot(n, frame.sunAndStrength.xyz);
+        if (daylight > 0.0 && cosine > 0.0 && sunVisible(p))
+            radiance += transport * vec3(1.0,0.92,0.80) * (2.8 * daylight * cosine);
+    }
+    return radiance;
+}
+
+uvec2 estimate(ivec2 pixel, ivec2 size, uint seed) {
+    float depth = texelFetch(depthTex, pixel, 0).r;
+    if (depth <= 0.0) return uvec2(0);
+    vec2 ndc = (vec2(pixel) + 0.5) * 2.0 / vec2(size) - 1.0;
+    vec4 pos = frame.clipToCameraWorld * vec4(ndc, depth, 1.0);
+    if (pos.w <= 0.0) return uvec2(0);
+    vec3 relative = pos.xyz / pos.w;
+    float distanceToEye = length(relative);
+    if (distanceToEye < 0.65 || distanceToEye > 14.0) return uvec2(0);
+    vec3 view = relative / distanceToEye;
+    Hit surface;
+    if (!closest(frame.eyeAndHdr.xyz, view, distanceToEye + 0.06, surface) ||
+        abs(surface.t - distanceToEye) > 0.045 || surface.emission > 0.0) return uvec2(0);
+    vec3 origin = frame.eyeAndHdr.xyz + view*surface.t + surface.n*0.008;
+    float daylight = clamp(frame.sunAndStrength.w / (frame.traceLimits.x < 3.0 ? 0.16 : 0.23),0.0,1.0);
+    vec3 light = 0.5 * (integrate(origin,surface.n,seed,daylight)
+                       + integrate(origin,surface.n,seed ^ 0x67452301u,daylight));
+    vec3 diffuse = light * surface.albedo;
+    uint key = (surface.face << 24) | uint(round(distanceToEye*4096.0));
+    return uvec2(packUnorm4x8(vec4(diffuse / 3.0,0.0)),key);
+}
+
+vec3 composite(vec3 inputColor, ivec2 p, ivec2 size, int index) {
+    uint key = samples[index].y;
+    if (key == 0u) return inputColor;
+    float z = float(key & 0x00ffffffu) / 4096.0;
+    vec3 sum = vec3(0);
+    float weights = 0.0;
+    for (int j=-2; j<=2; ++j) for (int i=-2; i<=2; ++i) {
+        ivec2 q = clamp(p+ivec2(i,j),ivec2(0),size-1);
+        uvec2 s = samples[q.y * size.x + q.x];
+        if ((s.y >> 24) != (key >> 24)) continue;
+        float dz = abs(float(s.y & 0x00ffffffu)/4096.0 - z);
+        float weight = exp2(-float(i*i+j*j)*0.22 - dz*12.0/max(1.0,z));
+        sum += unpackUnorm4x8(s.x).rgb * weight;
+        weights += weight;
+    }
+    vec3 indirect = 3.0*sum/max(weights,0.001);
+    float fade = 1.0-smoothstep(8.0,14.0,z);
+    bool hdr = frame.eyeAndHdr.w > 0.5;
+    vec3 linearColor = hdr ? inputColor : pow(max(inputColor,vec3(0)),vec3(2.2));
+    // Keep the existing raster materials, textures and direct illumination.
+    vec3 added = fade * 0.20 * indirect / (1.0 + indirect);
+    linearColor += added * max(vec3(0),1.0-linearColor);
+    return hdr ? linearColor : pow(max(linearColor,vec3(0)),vec3(1.0/2.2));
+}
+
+float visibility(ivec2 pixel, ivec2 size) {
+    float depth = texelFetch(depthTex, pixel, 0).r;
+    if (depth <= 0.0) return 1.0;
+    vec2 ndc = (vec2(pixel) + 0.5) * 2.0 / vec2(size) - 1.0;
+    vec4 p = frame.clipToCameraWorld * vec4(ndc, depth, 1.0);
+    if (p.w <= 0.0) return 1.0;
+    vec3 local = p.xyz / p.w;
+    float dist = length(local);
+    if (dist < 0.65 || dist > 14.0) return 1.0;
+    vec3 dir = frame.sunAndStrength.xyz;
+    vec3 origin = frame.eyeAndHdr.xyz + local - normalize(local) * 0.008;
+    rayQueryEXT ray;
+    float reach = frame.traceLimits.x;
+    rayQueryInitializeEXT(ray, scene, gl_RayFlagsOpaqueEXT, 0xff, origin, 0.012, dir, reach);
+    while (rayQueryProceedEXT(ray)) {}
+    if (rayQueryGetIntersectionTypeEXT(ray, true) == gl_RayQueryCommittedIntersectionNoneEXT) return 1.0;
+    float fade = 1.0 - smoothstep(8.0, 14.0, dist);
+    float hit = rayQueryGetIntersectionTEXT(ray, true);
+    // With shader packs, keep only the short contact shadow close to a blocker.
+    fade *= 1.0 - smoothstep(0.2 * reach, reach, hit);
+    return 1.0 - frame.sunAndStrength.w * fade;
+}
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = textureSize(colorTex, 0);
+    if (any(greaterThanEqual(p, size))) return;
+    int index = p.y * size.x + p.x;
+    if (frame.passAndGrid.x < 0.5) {
+        samples[index] = estimate(p,size,uint(index) ^ hash32(uint(frame.traceLimits.w)));
+        return;
+    }
+    vec4 rgba = texelFetch(colorTex, p, 0);
+    if (frame.traceLimits.z > 0.5) rgba.rgb *= visibility(p, size);
+    if (frame.traceLimits.y > 0.5) rgba.rgb = composite(rgba.rgb, p, size, index);
+    if (frame.eyeAndHdr.w > 0.5) {
+        pixels[2 * index] = packHalf2x16(rgba.rg);
+        pixels[2 * index + 1] = packHalf2x16(rgba.ba);
+    } else {
+        pixels[index] = packUnorm4x8(rgba);
+    }
+}

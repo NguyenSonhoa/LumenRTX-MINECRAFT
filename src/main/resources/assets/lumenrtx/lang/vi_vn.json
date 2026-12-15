@@ -1,0 +1,21 @@
+{
+  "key.category.lumenrtx.video": "Lumen RTX",
+  "key.lumenrtx.dlss": "Đổi chế độ DLSS",
+  "key.lumenrtx.shadows": "Bật hoặc tắt bóng dò tia",
+  "lumenrtx.off": "Đã tắt bóng dò tia",
+  "lumenrtx.on": "Đã bật bóng dò tia dưới ánh nắng",
+  "lumenrtx.unsupported": "Dò tia chưa khả dụng trên thiết bị này",
+  "lumenrtx.needs_dlss": "Cần bật DLSS, DLAA hoặc FSR 3 Frame Generation",
+  "lumenrtx.vulkan": "Chọn Vulkan trong cài đặt hình ảnh rồi mở lại game",
+  "lumenrtx.setup": "DLSS · %s · Mở Anti Aliasing Settings → Set up DLSS",
+  "lumenrtx.disabled": "Đã tắt DLSS · Tạm dừng dò tia",
+  "key.lumenrtx.frames": "Bật FSR 3 Frame Generation hoặc trở về chế độ trước",
+  "key.lumenrtx.paths": "Bật hoặc tắt Path Tracing",
+  "lumenrtx.paths_on": "Path Tracing · Đã bật ánh sáng gián tiếp",
+  "lumenrtx.paths_off": "Đã tắt Path Tracing",
+  "lumenrtx.fg_off": "Tắt tạo khung hình · %s",
+  "lumenrtx.fg_pending": "Đã chọn FSR 3 · Đang kiểm tra khung hình tạo thêm",
+  "lumenrtx.fg_confirmed": "FSR 3 · Đã xác nhận có khung hình tạo thêm",
+  "lumenrtx.fg_waiting": "FSR 3 · Chưa xác nhận được khung hình tạo thêm",
+  "lumenrtx.fg_unavailable": "Chưa bật được FSR 3 Frame Generation · %s"
+}

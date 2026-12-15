@@ -1,0 +1,61 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17.21'
+}
+
+group = 'vn.minerua'
+version = '0.2.0+26.3'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.165.2+26.3'
+    def salt = file('.local/deps/salts-anti-aliasing-mc26.3-1.2.jar')
+    if (salt.exists()) {
+        if (java.security.MessageDigest.getInstance('SHA-256').digest(salt.bytes).encodeHex().toString() !=
+            '7a4ea915da228a52f469c0fccbea7fcc2713446e8ffd5c274d1bad24ec66494d') throw new GradleException("Bad Salt's AA JAR")
+        compileOnly files(salt)
+    } else {
+        compileOnly 'maven.modrinth:Ak070HpD:izt0bblD'
+    }
+    def iris = file('.local/deps/iris-fabric-1.12.3+mc26.3.jar')
+    if (iris.exists()) {
+        if (java.security.MessageDigest.getInstance('SHA-256').digest(iris.bytes).encodeHex().toString() !=
+            'b05f37e8820296bdfcedd79951bc2ed47703289a9c6752d41ec2b533423b15b9') throw new GradleException('Bad Iris JAR')
+        compileOnly files(iris)
+    } else {
+        compileOnly 'maven.modrinth:YL57xq9U:fvZhQOqk'
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.13.3'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed', 'skipped' }
+}
+
+// Optional standalone compatibility patch. Never package it into Lumen RTX.
+sourceSets {
+    cacheExit {
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+}
+tasks.register('cacheExitJar', Jar) {
+    from sourceSets.cacheExit.output
+    archiveBaseName = 'CacheExit'
+    archiveVersion = '1.0.0+26.3'
+}
+assemble.dependsOn cacheExitJar
