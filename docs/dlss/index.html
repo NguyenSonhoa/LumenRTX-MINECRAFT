@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen RTX · DLSS</title>
+<style>
+:root{color-scheme:dark;--ink:#f2f6f9;--muted:#b4c1c7;--lime:#c4f892;--bg:#10191d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}
+header,.pair,.caption,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:10px}
+.brand{font-weight:750;letter-spacing:.14em;font-size:13px;color:var(--lime)}
+h1{font-size:clamp(24px,4vw,38px);line-height:1.16;letter-spacing:-.035em;margin:0}
+p{color:var(--muted);margin:9px 0 20px}
+button,select{font:inherit;background:#1c292e;color:var(--ink);border:1px solid #49616a;border-radius:9px;padding:8px 13px;cursor:pointer}
+button:hover,select:hover{border-color:var(--lime)}
+select{width:100%;min-width:0;font-weight:650}
+.pair{margin:12px 0 15px;align-items:center}
+label{flex:1;min-width:0;display:grid;gap:6px}
+label>span,.caption{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+label:last-child>span{text-align:right}
+#swap{margin-top:27px;font-size:22px;padding:3px 13px}
+figure{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/9;margin:0;background:#233730;border-radius:11px;--at:50%}
+figure.detail{aspect-ratio:440/260;max-width:880px;margin-inline:auto}
+.layer,.layer img,.bar,input{position:absolute;inset:0;margin:0;width:100%;height:100%}
+.layer{overflow:hidden}
+#before{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+.detail .layer img{width:436.363636%;height:415.384615%;left:-229.545455%;top:-59.615385%;image-rendering:pixelated}
+.crop .layer img{width:100%;height:100%;left:0;top:0}
+.bar{width:2px;background:#fff;left:var(--at);transform:translateX(-50%);box-shadow:0 0 5px #0007}
+.bar:after{position:absolute;top:50%;transform:translate(-50%,-50%);content:"↔";background:#fff;color:#132127;border-radius:50%;font-size:23px;text-align:center;line-height:42px;width:42px;box-shadow:0 3px 14px #0005}
+input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within,button:focus-visible,select:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.controls{margin-top:14px;flex-wrap:wrap}
+.caption{flex-wrap:wrap;margin-top:16px;border-top:1px solid #35474e;padding-top:14px}
+.caption span{overflow-wrap:anywhere}
+#view{background:var(--lime);color:var(--bg);border:none;font-weight:700}
+#help{color:var(--muted);font-size:14px;flex:1;min-width:185px}
+@media(max-width:600px){.pair{gap:6px}select{font-size:13px;padding:9px 3px}#swap{font-size:18px;padding:5px 6px}.brand{font-size:11px}label>span{font-size:12px}.bar:after{width:30px;line-height:30px;font-size:17px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">LUMEN RTX &nbsp; / &nbsp; JAVA 26.3</span><button id="language">English</button></header>
+<h1 id="title">So sánh các chế độ DLSS</h1>
+<p id="intro"></p>
+<section class="pair">
+<label><span id="leftMeta"></span><select id="left"></select></label>
+<button id="swap" type="button">⇄</button>
+<label><span id="rightMeta"></span><select id="right"></select></label>
+</section>
+<figure id="stage">
+<div class="layer"><img id="b" alt=""></div>
+<div class="layer" id="before"><img id="a" alt=""></div>
+<div class="bar" aria-hidden="true"></div>
+<input id="divider" type="range" min="0" max="100" value="50" step="1">
+</figure>
+<div class="controls"><span id="help"></span><button id="view" hidden></button></div>
+<footer class="caption"><span>Iris 1.12.3 · Complementary Reimagined r5.10.1 · RTX 4080 SUPER</span><span id="context"></span></footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const modes = [
+  ["off","Off","1920×1080"], ["dlaa","DLAA","1920×1080"],
+  ["quality","Quality","1280×720"], ["balanced","Balanced","1114×626"],
+  ["performance","Performance","960×540"], ["ultra-performance","Ultra Performance","640×360"],
+  ["auto","Auto","1280×720"]
+];
+let vi = true, detail = true, crop = false;
+const t = (v,e) => vi ? v : e;
+for (const id of ["left","right"]) {
+  modes.forEach(([key,name],i) => el(id).add(new Option(name,i)));
+  el(id).onchange = render;
+}
+el("left").value = "2";
+el("right").value = "4";
+function render() {
+  document.documentElement.lang = vi ? "vi" : "en";
+  el("language").textContent = t("English","Tiếng Việt");
+  el("title").textContent = t("So sánh các chế độ DLSS","Compare DLSS modes");
+  el("intro").textContent = t("Cùng cảnh 1920×1080. Số phía trên mỗi chế độ là độ phân giải đầu vào. Khi chọn Auto, game dùng Quality ở 1080p.","Same 1920×1080 scene. Each label shows the input resolution. At 1080p, Auto selects Quality.");
+  el("swap").ariaLabel = t("Đổi hai bên","Swap sides");
+  el("divider").ariaLabel = t("Tỷ lệ hiển thị ảnh bên trái","Left image coverage");
+  el("help").textContent = t("Kéo thanh dọc hoặc dùng phím mũi tên để so mép lá với nền trời.","Drag the divider or use the arrow keys to compare the leaves against the sky.");
+  el("view").textContent = detail ? t("Xem toàn cảnh","Full frame") : t("Xem tán lá","Inspect leaves");
+  el("context").textContent = t("Đã tắt tạo khung hình, bóng RT và Path Tracing.","Frame generation, RT shadows and path tracing off.");
+  el("stage").classList.toggle("detail", detail);
+  el("stage").classList.toggle("crop", crop);
+  for (const [id,img,side] of [["left","a",t("Trái","Left")],["right","b",t("Phải","Right")]]) {
+    let select = el(id);
+    select.options[0].text = t("Tắt","Off");
+    const [key,name,res] = modes[Number(select.value)];
+    el(id+"Meta").textContent = side+" · "+res;
+    const source = key+".png";
+    if (el(img).getAttribute("src")!==source) el(img).src=source;
+    el(img).alt = side+" · "+name;
+  }
+}
+el("a").onload=()=>{
+  crop=el("a").naturalWidth===440;
+  el("view").hidden=crop;
+  el("stage").classList.toggle("crop",crop);
+};
+el("language").onclick=()=>{vi=!vi;render()};
+el("swap").onclick=()=>{
+  const prev=el("left").value;
+  el("left").value=el("right").value;
+  el("right").value=prev;
+  render();
+};
+el("view").onclick=()=>{detail=!detail;render()};
+el("divider").oninput=e=>el("stage").style.setProperty("--at",e.target.value+"%");
+render();
+</script>
+</body>
+</html>
