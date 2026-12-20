@@ -1,6 +1,6 @@
 # Lumen RTX - Remix Minecraft
 
-Client-side Fabric mod for **Minecraft Java 26.3**. Lumen uses Vulkan ray queries for block shadows and two-bounce diffuse indirect lighting. It integrates with [Salt’s Anti-Aliasing 1.2](https://modrinth.com/mod/salts-anti-aliasing/version/1.2) for upscaling and frame generation. Tested on Windows x64 with a GeForce RTX 4080 SUPER.
+Project in phase testing, purpose for this project is bring NIM AI, use by CPU L3 cache, GPU tensor cores for make graphic really realistic, and fast render.
 
 [Download the release](https://github.com/NguyenSonhoa/LumenRTX/releases/latest) · [Shadow comparison](#shadow-comparison) · [DLSS comparison](#dlss-comparison) · [Hướng dẫn tiếng Việt](README.vi.md) · [Changelog](CHANGELOG.md)
 
