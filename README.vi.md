@@ -2,7 +2,7 @@
 
 Mod phía client cho Fabric, Windows x64 và GPU NVIDIA RTX hỗ trợ Vulkan. Không cần cài trên máy chủ.
 
-[So sánh DLSS bằng ảnh trong game](#so-sánh-dlss) · [Tải bộ ảnh 1080p có thanh kéo](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.2.0/LumenRTX-0.2.0-DLSS-1080p.zip)
+[Tải bản mới nhất](https://github.com/NguyenSonhoa/LumenRTX/releases/latest) · [So sánh bóng đổ](#so-sánh-bóng-đổ) · [So sánh DLSS](#so-sánh-dlss) · [Nhật ký thay đổi](CHANGELOG.md)
 
 ## Cài đặt
 
@@ -45,6 +45,23 @@ Chọn **DLSS Quality**, bật **F10** rồi chơi với **AUTO**. Nếu cần g
 | QUALITY | 8 | 3 | Lấy thêm mẫu ở mép bóng và vùng phản xạ. Có thể giảm FPS. |
 
 Mod đọc số nhân, số luồng, giới hạn luồng của JVM và dung lượng L3 lớn nhất. Tốc độ quét khối thay đổi theo cấu hình này, chuyển động camera và thời gian CPU vừa đo. Chỉ quét chunk đã tải. Mục tiêu ban đầu là 60 khung dựng/giây. Có thể dùng đối số JVM `-Dlumen.targetFps=120` (30–240). Giới hạn thấp hơn trong game vẫn được giữ. Khung nội suy của FSR không tính vào phép đo.
+
+### So sánh bóng đổ
+
+Nhìn nền đá sát cột gỗ. Hàng đầu cho thấy bóng do riêng Lumen tạo ra. Ở hai hàng sau, Complementary đã đổ bóng lên mặt đất nên F7 chỉ làm đậm thêm phần sát vật cản. Buổi chiều, bóng chuyển sang phía đối diện.
+
+| Tắt F7 | Bật F7 |
+| :---: | :---: |
+| **Buổi sáng · tắt shader pack** | **Buổi sáng · tắt shader pack** |
+| ![Nền đá buổi sáng khi tắt bóng dò tia](docs/shadows/bare-off.png) | ![Bóng nắng của Lumen trên nền đá buổi sáng](docs/shadows/bare-only.png) |
+| **Buổi sáng · Iris + Complementary** | **Buổi sáng · Iris + Complementary** |
+| ![Bóng buổi sáng của Complementary](docs/shadows/forest-off.png) | ![Bóng buổi sáng khi thêm bóng tiếp xúc của Lumen](docs/shadows/forest-only.png) |
+| **Buổi chiều · Iris + Complementary** | **Buổi chiều · Iris + Complementary** |
+| ![Bóng buổi chiều của Complementary](docs/shadows/sun-west-off.png) | ![Bóng buổi chiều khi thêm bóng tiếp xúc của Lumen](docs/shadows/sun-west.png) |
+
+Mỗi cặp lấy cùng vùng 440×260 từ hai ảnh chụp trong game, cố định góc máy và giờ nắng, chỉ thay đổi F7. Dùng Lumen RTX 0.3.0, LumenTerra 1024×, DLSS Quality xuất 1080p, mức AUTO, tắt F10 và tạo khung hình.
+
+[Tải 12 ảnh gốc 1080p và thanh kéo so sánh (ZIP, 52 MiB)](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.0/LumenRTX-0.3.0-Shadow-1080p.zip). Giải nén rồi mở `index.html` để so bóng đổ, ánh sáng phản xạ và cảnh đêm.
 
 ### NVIDIA NIM tùy chọn
 

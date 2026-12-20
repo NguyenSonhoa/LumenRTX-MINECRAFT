@@ -2,7 +2,7 @@
 
 Client-side Fabric mod for **Minecraft Java 26.3**. Lumen uses Vulkan ray queries for block shadows and two-bounce diffuse indirect lighting. It integrates with [Salt’s Anti-Aliasing 1.2](https://modrinth.com/mod/salts-anti-aliasing/version/1.2) for upscaling and frame generation. Tested on Windows x64 with a GeForce RTX 4080 SUPER.
 
-[Download the release](https://github.com/NguyenSonhoa/LumenRTX/releases/latest) · [DLSS comparison](#dlss-comparison) · [Hướng dẫn tiếng Việt](README.vi.md) · [Changelog](CHANGELOG.md)
+[Download the release](https://github.com/NguyenSonhoa/LumenRTX/releases/latest) · [Shadow comparison](#shadow-comparison) · [DLSS comparison](#dlss-comparison) · [Hướng dẫn tiếng Việt](README.vi.md) · [Changelog](CHANGELOG.md)
 
 ## Install
 
@@ -34,6 +34,23 @@ Enabled by default, independent of path tracing and NIM. Toggle Y to compare whi
 F7 samples a [0.53° solar disc](https://ntrs.nasa.gov/api/citations/20220013453/downloads/TFAWS-2022-Short%20Course-Environments_Vector_Shading_MERGED.pptx.pdf#page=21). A block resting on the ground casts a sharp contact edge. Increasing the gap between the block and the ground widens the penumbra. Lumen uses the surface normal to offset rays, skips emissive receivers and unlit faces, and reduces sunlight as rain increases. The direct shadow is applied in linear light before adding diffuse bounces.
 
 FAST traces 2 shadow rays per eligible pixel, AUTO uses 2 or 4, and QUALITY uses 8. With an Iris pack active, Lumen follows the pack's sun path rotation and limits contact rays to 2.4 blocks. Without a pack, they can reach 10 blocks. The local scene contains solid full cubes. Foliage cutouts, mobs and glass still depend on the game's shader. Try F7 on and off with the camera fixed if your pack already produces deep shadows.
+
+### Shadow comparison
+
+Look at the paving beside the log. The first row shows Lumen's shadow on its own. Complementary already shades the ground in the next two rows, so the additional contact shadow is subtler. In the afternoon the shadow moves to the opposite side.
+
+| F7 off | F7 on |
+| :---: | :---: |
+| **Morning · no shader pack** | **Morning · no shader pack** |
+| ![Morning paving with ray-traced shadows off](docs/shadows/bare-off.png) | ![Morning paving with Lumen sun shadows](docs/shadows/bare-only.png) |
+| **Morning · Iris + Complementary** | **Morning · Iris + Complementary** |
+| ![Morning shadow from Complementary alone](docs/shadows/forest-off.png) | ![Morning shadow with Lumen contact shading](docs/shadows/forest-only.png) |
+| **Afternoon · Iris + Complementary** | **Afternoon · Iris + Complementary** |
+| ![Afternoon shadow from Complementary alone](docs/shadows/sun-west-off.png) | ![Afternoon shadow with Lumen contact shading](docs/shadows/sun-west.png) |
+
+Each pair shows the same 440×260 crop of two in-game captures with the camera and time fixed. Only F7 changes. Lumen RTX 0.3.0, LumenTerra 1024×, DLSS Quality at 1080p, AUTO, F10 and frame generation off.
+
+[Download 12 original 1080p captures and the comparison slider (ZIP, 52 MiB)](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.0/LumenRTX-0.3.0-Shadow-1080p.zip). Extract the ZIP and open `index.html` to compare shadows, diffuse lighting and night scenes offline.
 
 ## Adaptive lighting and optional NVIDIA NIM
 

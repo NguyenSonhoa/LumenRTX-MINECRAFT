@@ -7,7 +7,8 @@
 - U đổi AUTO, FAST và QUALITY cho bóng và phản xạ. AUTO dùng thời gian khung dựng và thông số CPU. Giảm chi phí quét khối đã tải, bỏ qua phần rỗng và tái sử dụng dữ liệu khi cảnh không đổi.
 - J hỏi NVIDIA NIM một lần sau khi bật F10 và có đủ số liệu. Mặc định kết nối máy cục bộ. Dùng dịch vụ NVIDIA cần cấu hình riêng. Phản hồi chỉ được chọn một trong ba mức.
 - Thay JAR cũ bằng `LumenRTX-0.3.0+26.3.jar`, giữ nguyên cấu hình F7/F10 và Salt’s AA 1.2. AI chuyển động mặc định bật. Xem [hướng dẫn](README.vi.md) để đổi phím hoặc tắt AI.
-- Đạt 31/31 kiểm thử, bỏ qua 0. Đã thử trong hồ sơ riêng với Vulkan, DLSS, DLAA, FSR 3 FG và Iris bật/tắt shader pack. Đã thử NIM qua máy chủ HTTP mô phỏng. [Chi tiết kiểm thử](QA.vi.md). Bản cục bộ, chưa phát hành lên GitHub hoặc cài vào hồ sơ cá nhân. Không thay đổi máy chủ.
+- Thêm [ba cặp ảnh so sánh bóng F7](README.vi.md#so-sánh-bóng-đổ) và bộ 12 ảnh 1080p có thanh kéo. [Bản phát hành công khai v0.3.0](https://github.com/NguyenSonhoa/LumenRTX/releases/tag/v0.3.0) gồm JAR cho Fabric 26.3 và tệp ZIP so sánh.
+- Đạt 31/31 kiểm thử, bỏ qua 0. Đã thử trong hồ sơ riêng với Vulkan, DLSS, DLAA, FSR 3 FG và Iris bật/tắt shader pack. Đã thử NIM qua máy chủ HTTP mô phỏng. [Chi tiết kiểm thử](QA.vi.md). Chưa cài vào hồ sơ cá nhân. Không thay đổi máy chủ.
 
 ## 0.2.0 cho Minecraft Java 26.3 • 16/12/2026
 
