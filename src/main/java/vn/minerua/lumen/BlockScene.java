@@ -21,19 +21,25 @@ record BlockScene(int x, int y, int z, int[] runs, int[] materials) {
     }
 
     static BlockScene captureMaterials(int cx, int cy, int cz, Material material) {
-        int[] runs = new int[MAX];
         int[] cells = new int[VOLUME];
+        int index = 0;
+        for (int y = -BELOW; y <= ABOVE; y++)
+            for (int z = -R; z <= R; z++)
+                for (int x = -R; x <= R; x++)
+                    cells[index++] = material.at(cx + x, cy + y, cz + z);
+        return encode(cx, cy, cz, cells);
+    }
+
+    // The caller transfers ownership. Published arrays remain immutable while Vulkan consumes them.
+    static BlockScene encode(int cx, int cy, int cz, int[] cells) {
+        int[] runs = new int[MAX];
         int index = 0;
         int n = 0;
         for (int y = -BELOW; y <= ABOVE; y++) {
             for (int z = -R; z <= R; z++) {
                 int start = -R;
                 for (int x = -R; x <= R + 1; x++) {
-                    if (x <= R) {
-                        int value = material.at(cx + x, cy + y, cz + z);
-                        cells[index++] = value;
-                        if (value != 0) continue;
-                    }
+                    if (x <= R && cells[index++] != 0) continue;
                     if (x > start) runs[n++] = (start & 255) | ((y & 255) << 8) | ((z & 255) << 16) | ((x - start) << 24);
                     start = x + 1;
                 }

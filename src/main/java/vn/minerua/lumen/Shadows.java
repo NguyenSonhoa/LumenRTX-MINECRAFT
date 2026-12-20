@@ -6,7 +6,6 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuTextureView;
 import net.minecraft.client.Minecraft;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType.Skybox;
 import org.betterLostItems.salts_anti_aliasing.client.render.vulkan.VulkanSceneTemporalController;
@@ -17,6 +16,7 @@ public final class Shadows {
     private static volatile BlockScene scene;
     private static volatile boolean capable;
     private static RayPass pass;
+    private static final SceneCapture capture = new SceneCapture();
     private static int cooldown;
     private static boolean lastCaptureHadColors;
     private static long evaluations, dispatches, pathFrames;
@@ -66,19 +66,17 @@ public final class Shadows {
         }
         var center = mc.gameRenderer.mainCamera().blockPosition();
         if (center == null || !level.hasChunkAt(center)) { scene = null; return; }
-        if (cooldown-- > 0 && scene != null && Lumen.paths == lastCaptureHadColors) return;
-        cooldown = 3;
-        var pos = new BlockPos.MutableBlockPos();
+        var previous = scene;
+        int distance = previous == null ? Integer.MAX_VALUE :
+                Math.max(Math.abs(center.getX() - previous.x()), Math.max(
+                        Math.abs(center.getY() - previous.y()), Math.abs(center.getZ() - previous.z())));
+        if (cooldown-- > 0 && distance < 3 && Lumen.paths == lastCaptureHadColors) return;
         boolean captureColors = Lumen.paths;
         lastCaptureHadColors = captureColors;
-        var next = BlockScene.captureMaterials(center.getX(), center.getY(), center.getZ(), (x,y,z) -> {
-            var block = level.getBlockState(pos.set(x,y,z));
-            if (!block.isSolidRender()) return 0;
-            if (!captureColors) return BlockScene.pack(0xffffff, 0);
-            int rgb = block.getMapColor(level, pos).col;
-            return BlockScene.pack(rgb == 0 ? 0x999999 : rgb, block.getLightEmission());
-        });
-        if (!next.matches(scene)) scene = next;
+        long start = System.nanoTime();
+        scene = capture.read(level, center, captureColors, previous);
+        Lumen.TUNING.captured(System.nanoTime() - start);
+        cooldown = Lumen.TUNING.capturePeriod(distance > 0) - 1;
     }
 
     public static void evaluated(int result) {
@@ -121,8 +119,12 @@ public final class Shadows {
                 pass.init();
             }
             if (cmd.getDevice() != pass.device) return;
+            var mc = Minecraft.getInstance();
+            if (!mc.isPaused() && mc.gui.screen() == null)
+                Lumen.TUNING.frame(System.nanoTime(), target.width, target.height,
+                        mc.getFramerateLimitTracker().getFramerateLimit(), target != depthTarget);
             pass.record(cmd, blocks, color, depth, temporal.currentJitteredClipToWorldArray(),
-                    x, y, z, sun, format == GpuFormat.RGBA16_FLOAT, Lumen.enabled, paths);
+                    x, y, z, sun, format == GpuFormat.RGBA16_FLOAT, Lumen.enabled, paths, Lumen.TUNING.rays());
             if (paths && ++pathFrames == 1)
                 Lumen.LOG.info("Path tracing active · 2 diffuse bounces · {}x{} · {} · {}", target.width, target.height, format, sun);
             if (++dispatches == 1) Lumen.LOG.info("First RT shadow dispatch {}x{} · {} instances · {} · {}",

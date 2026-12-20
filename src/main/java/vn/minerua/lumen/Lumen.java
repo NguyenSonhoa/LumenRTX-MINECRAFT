@@ -27,7 +27,14 @@ public final class Lumen implements ClientModInitializer {
             DlssQualityPreset.PERFORMANCE, DlssQualityPreset.DLAA };
     static volatile boolean enabled = true;
     static volatile boolean paths;
-    private KeyMapping quality, shadows, pathKey, frames;
+    static final RenderTuning TUNING = new RenderTuning(Integer.getInteger("lumen.targetFps", 60));
+    private KeyMapping quality, shadows, pathKey, frames, tuning, nim, neural;
+    private int revision;
+    private boolean pending;
+    private long lastRequest;
+    private net.minecraft.client.multiplayer.ClientLevel lastLevel;
+    private AntiAliasingMode lastMode;
+    private boolean lastPaths;
     private final FrameMonitor monitor = new FrameMonitor();
 
     @Override public void onInitializeClient() {
@@ -42,6 +49,10 @@ public final class Lumen implements ClientModInitializer {
         shadows = key("shadows", InputConstants.KEY_F7, category);
         frames = key("frames", InputConstants.KEY_F9, category);
         pathKey = key("paths", InputConstants.KEY_F10, category);
+        tuning = key("tuning", InputConstants.KEY_U, category);
+        nim = key("nim", InputConstants.KEY_J, category);
+        neural = key("neural", InputConstants.KEY_Y, category);
+        CpuProbe.start(TUNING);
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         LOG.info("Iris {} · RT preference {}", FabricLoader.getInstance().getModContainer("iris")
             .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("absent"), enabled);
@@ -58,14 +69,32 @@ public final class Lumen implements ClientModInitializer {
         while (quality.consumeClick()) cycle(mc);
         while (frames.consumeClick()) toggleFrames(mc);
         while (pathKey.consumeClick()) togglePath(mc);
+        if (lastLevel != mc.level || lastMode != rt.activeMode() || lastPaths != paths) {
+            revision++;
+            lastLevel = mc.level;
+            lastMode = rt.activeMode();
+            lastPaths = paths;
+            TUNING.reset();
+        }
+        while (tuning.consumeClick()) select(mc, TUNING.mode().next(), false);
+        while (neural.consumeClick()) {
+            revision++;
+            NeuralMotion.enabled = !NeuralMotion.enabled;
+            TUNING.reset();
+            String state = !NeuralMotion.available() ? "failed" : NeuralMotion.enabled ? "on" : "off";
+            say(mc, Component.translatable("lumenrtx.neural_" + state));
+        }
         while (shadows.consumeClick()) {
             enabled = !enabled;
+            revision++;
+            TUNING.reset();
             try { Files.writeString(FILE, enabled ? "on" : "off"); }
             catch (IOException e) { LOG.warn("Cannot save {}", FILE, e); }
             String status = !enabled ? "off" : !Shadows.available() ? "unsupported" :
                 !lightingReady() ? "needs_dlss" : "on";
             say(mc, Component.translatable("lumenrtx." + status));
         }
+        while (nim.consumeClick()) requestNim(mc);
         Shadows.tick(mc, (enabled || paths) && lightingReady());
         if (rt.activeMode() == FG && mc.level != null && mc.player != null) {
             var fsr = FsrRuntime.instance();
@@ -76,6 +105,56 @@ public final class Lumen implements ClientModInitializer {
                 say(mc, Component.translatable("lumenrtx.fg_" + message));
             }
         } else monitor.reset();
+    }
+
+    private void select(Minecraft mc, RenderTuning.Mode mode, boolean fromNim) {
+        revision++;
+        TUNING.select(mode);
+        String source = fromNim ? "NVIDIA NIM" : "Lumen RTX";
+        say(mc, Component.translatable("lumenrtx.profile", source, mode.name(), TUNING.rays()));
+    }
+
+    private void requestNim(Minecraft mc) {
+        var stats = TUNING.stats();
+        if (!paths || !Shadows.available() || !lightingReady() || mc.level == null ||
+                mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD || stats == null) {
+            say(mc, Component.translatable("lumenrtx.nim_warmup"));
+            return;
+        }
+        long now = System.nanoTime();
+        if (pending || (lastRequest != 0 && now - lastRequest < 30_000_000_000L)) {
+            say(mc, Component.translatable("lumenrtx.nim_wait"));
+            return;
+        }
+        final NimAdvisor advisor;
+        try { advisor = new NimAdvisor(System.getenv()); }
+        catch (IllegalArgumentException e) {
+            say(mc, Component.translatable("lumenrtx.nim_config"));
+            return;
+        }
+        int token = revision;
+        pending = true;
+        lastRequest = now;
+        say(mc, Component.translatable("lumenrtx.nim_pending", stats.p90Us() / 1000.0));
+        Thread.ofVirtual().name("Lumen NIM").start(() -> {
+            RenderTuning.Mode answer = null;
+            try { answer = advisor.recommend(stats); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            catch (IOException | RuntimeException e) {
+                // Never log response bodies, headers, keys or an untrusted exception message.
+                LOG.warn("NIM request failed ({})", e.getClass().getSimpleName());
+            }
+            var result = answer;
+            mc.execute(() -> {
+                pending = false;
+                if (revision != token || lastLevel != mc.level || !paths) return;
+                var current = TUNING.stats();
+                if (result == null || current == null || current.width() != stats.width()
+                        || current.height() != stats.height() || current.frameGeneration() != stats.frameGeneration()) {
+                    say(mc, Component.translatable("lumenrtx.nim_unavailable"));
+                } else select(mc, result, true);
+            });
+        });
     }
 
     static boolean lightingReady() {

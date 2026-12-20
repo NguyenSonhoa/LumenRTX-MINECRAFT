@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## 0.3.0 cho Minecraft Java 26.3 • 20/12/2026
+
+- F7 lấy 2, 4 hoặc 8 mẫu trên đĩa Mặt Trời. Mép bóng rõ ở điểm tiếp xúc, mềm hơn khi vật cản ở xa. Giữ ánh sáng phản xạ riêng và giới hạn tầm bóng bổ sung khi dùng Iris.
+- Y bật hoặc tắt mạng nơ-ron chạy trên GPU trước DLSS Super Resolution, DLAA và bước nội suy FSR 3. Mô hình dùng dữ liệu huấn luyện mô phỏng. F9 vẫn dùng FSR 3 để tạo khung hình.
+- U đổi AUTO, FAST và QUALITY cho bóng và phản xạ. AUTO dùng thời gian khung dựng và thông số CPU. Giảm chi phí quét khối đã tải, bỏ qua phần rỗng và tái sử dụng dữ liệu khi cảnh không đổi.
+- J hỏi NVIDIA NIM một lần sau khi bật F10 và có đủ số liệu. Mặc định kết nối máy cục bộ. Dùng dịch vụ NVIDIA cần cấu hình riêng. Phản hồi chỉ được chọn một trong ba mức.
+- Thay JAR cũ bằng `LumenRTX-0.3.0+26.3.jar`, giữ nguyên cấu hình F7/F10 và Salt’s AA 1.2. AI chuyển động mặc định bật. Xem [hướng dẫn](README.vi.md) để đổi phím hoặc tắt AI.
+- Đạt 31/31 kiểm thử, bỏ qua 0. Đã thử trong hồ sơ riêng với Vulkan, DLSS, DLAA, FSR 3 FG và Iris bật/tắt shader pack. Đã thử NIM qua máy chủ HTTP mô phỏng. [Chi tiết kiểm thử](QA.vi.md). Bản cục bộ, chưa phát hành lên GitHub hoặc cài vào hồ sơ cá nhân. Không thay đổi máy chủ.
+
 ## 0.2.0 cho Minecraft Java 26.3 • 16/12/2026
 
 - F9 chuyển sang FSR 3 Frame Generation và trở về chế độ trước trong cùng phiên. Thông báo phân biệt đang chờ với khi bộ trình chiếu đã nhận khung tạo thêm. Tính năng này chuyển bộ nâng độ phân giải sang FSR 3.

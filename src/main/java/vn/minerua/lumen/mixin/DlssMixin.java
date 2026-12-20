@@ -8,14 +8,18 @@ import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
 import vn.minerua.lumen.Shadows;
+import vn.minerua.lumen.NeuralMotion;
 
 @Mixin(value = VulkanSceneDlssController.class, remap = false)
 abstract class DlssMixin {
     @Shadow private TextureTarget sceneTarget;
+    @Shadow private TextureTarget motionVectorTarget;
+    @Shadow private boolean resetHistoryPending;
     @Unique private boolean lumen$beforeEvaluation;
 
     @Inject(method = "evaluateDlss", at = @At("HEAD"))
     private void lumen$begin(CallbackInfoReturnable<Integer> ci) {
+        NeuralMotion.dlss(sceneTarget, motionVectorTarget, resetHistoryPending);
         lumen$beforeEvaluation = true;
     }
 

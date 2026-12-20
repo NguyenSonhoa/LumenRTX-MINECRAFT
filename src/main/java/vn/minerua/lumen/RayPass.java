@@ -6,6 +6,7 @@ import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.*;
 import java.nio.*;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 
 import static org.lwjgl.vulkan.VK12.*;
 import static org.lwjgl.vulkan.KHRAccelerationStructure.*;
@@ -21,7 +22,8 @@ final class RayPass implements AutoCloseable {
     private Tree cube, world;
     private int alignment, sequence;
     private BlockScene built;
-    private long sampler, layout, pipeline;
+    private long sampler, layout;
+    private final long[] pipelines = new long[3];
     private static final int[] BINDINGS = {VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR,
         VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
         VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER};
@@ -149,9 +151,17 @@ final class RayPass implements AutoCloseable {
             try {
                 var compute = VkComputePipelineCreateInfo.calloc(1, s).sType$Default().layout(layout);
                 compute.stage().sType$Default().stage(VK_SHADER_STAGE_COMPUTE_BIT).module(module).pName(s.UTF8("main"));
-                check(vkCreateComputePipelines(device, 0, compute, null, out));
-                pipeline = out.get(0);
-                releases.push(() -> vkDestroyPipeline(device, pipeline, null));
+                // Specialize at initialization. A dynamic ray loop inflates register pressure even at one path.
+                var map = VkSpecializationMapEntry.calloc(1, s).constantID(0).offset(0).size(4);
+                var value = s.malloc(4);
+                compute.stage().pSpecializationInfo(VkSpecializationInfo.calloc(s).pMapEntries(map).pData(value));
+                for (int i = 0; i < pipelines.length; i++) {
+                    value.putInt(0, i + 1);
+                    check(vkCreateComputePipelines(device, 0, compute, null, out));
+                    long pipeline = out.get(0);
+                    pipelines[i] = pipeline;
+                    releases.push(() -> vkDestroyPipeline(device, pipeline, null));
+                }
             } finally { vkDestroyShaderModule(device, module, null); }
         });
     }
@@ -199,13 +209,15 @@ final class RayPass implements AutoCloseable {
                 vkCmdUpdateBuffer(cmd, vertices.handle, 0, data.flip());
             }
             int[] runs = scene.runs();
-            for (int i = 0; i < runs.length; i += 1024) {
+            boolean rebuild = built == null || !Arrays.equals(runs, built.runs());
+            boolean recolor = built == null || !Arrays.equals(scene.materials(), built.materials());
+            for (int i = 0; rebuild && i < runs.length; i += 1024) {
                 data.clear();
                 for (int j = i; j < Math.min(i + 1024, runs.length); j++) writeInstance(data, runs[j], cube.address);
                 vkCmdUpdateBuffer(cmd, instances.handle, 64L * i, data.flip());
             }
             int[] cells = scene.materials();
-            for (int i = 0; i < cells.length; i += 16384) {
+            for (int i = 0; recolor && i < cells.length; i += 16384) {
                 int count = Math.min(16384, cells.length - i);
                 data.clear().asIntBuffer().put(cells, i, count);
                 vkCmdUpdateBuffer(cmd, materials.handle, 4L * i, data.limit(count * 4));
@@ -214,12 +226,12 @@ final class RayPass implements AutoCloseable {
                     VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                     VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
             if (built == null) build(s, cmd, false, 12);
-            build(s, cmd, true, runs.length);
+            if (rebuild) build(s, cmd, true, runs.length);
             built = scene;
         } finally { MemoryUtil.memFree(data); }
     }
 
-    private void bind(MemoryStack s, VkCommandBuffer cmd, long color, long depth, long size) {
+    private void bind(MemoryStack s, VkCommandBuffer cmd, long color, long depth, long size, int samples) {
         var descriptors = VkWriteDescriptorSet.calloc(BINDINGS.length, s);
         for (int i = 0; i < BINDINGS.length; i++) {
             descriptors.get(i).sType$Default().dstBinding(i).descriptorType(BINDINGS[i]).descriptorCount(1);
@@ -234,12 +246,13 @@ final class RayPass implements AutoCloseable {
         descriptors.get(3).pBufferInfo(VkDescriptorBufferInfo.calloc(1, s).buffer(pixels.handle).range(size));
         descriptors.get(4).pBufferInfo(VkDescriptorBufferInfo.calloc(1, s).buffer(materials.handle).range(materials.size));
         descriptors.get(5).pBufferInfo(VkDescriptorBufferInfo.calloc(1, s).buffer(radiance.handle).range(radiance.size));
-        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
+        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelines[Math.max(1, samples) - 1]);
         vkCmdPushDescriptorSetKHR(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, descriptors);
     }
 
     void record(VkCommandBuffer cmd, BlockScene scene, VulkanGpuTextureView color, VulkanGpuTextureView depth,
-                float[] inverse, float x, float y, float z, Sunlight sun, boolean hdr, boolean shadows, boolean paths) {
+                float[] inverse, float x, float y, float z, Sunlight sun, boolean hdr, boolean shadows,
+                boolean paths, int samples) {
         int w = color.texture().getWidth(0), h = color.texture().getHeight(0);
         long size = (long)w * h * (hdr ? 8 : 4);
         if (size < 4 || size > 128L << 20) throw new IllegalArgumentException("Unsupported storage size " + size);
@@ -255,10 +268,11 @@ final class RayPass implements AutoCloseable {
             barrier(s, cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
                     VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT);
             if (built != scene) updateScene(s, cmd, scene);
-            bind(s, cmd, color.vkImageView(), depth.vkImageView(), size);
+            bind(s, cmd, color.vkImageView(), depth.vkImageView(), size, samples);
             var constants = s.mallocFloat(32).put(inverse).put(x).put(y).put(z).put(hdr ? 1f : 0f)
                     .put(sun.x()).put(sun.y()).put(sun.z()).put(sun.strength())
-                    .put(sun.reach()).put(paths ? 1 : 0).put(shadows ? 1 : 0).put(sequence++ & 255)
+                    .put(sun.reach()).put(paths ? sun.daylight() : -1f)
+                    .put(shadows ? Sunlight.DISC_SLOPE : 0f).put(sequence++ & 255)
                     .put(0).put(BlockScene.R).put(BlockScene.BELOW).put(BlockScene.ABOVE).flip();
             if (paths) {
                 vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, constants);

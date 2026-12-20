@@ -3,7 +3,7 @@
   "id": "lumenrtx",
   "version": "${version}",
   "name": "Lumen RTX",
-  "description": "Vulkan shadows and two-bounce diffuse path tracing for DLSS or FSR 3 Frame Generation in Minecraft 26.3.",
+  "description": "Adaptive Vulkan lighting, optional NVIDIA NIM tuning and diffuse path tracing for DLSS or FSR 3 Frame Generation in Minecraft 26.3.",
   "environment": "client",
   "entrypoints": {"client": ["vn.minerua.lumen.Lumen"]},
   "mixins": ["lumenrtx.mixins.json"],

@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vn.minerua.lumen.Shadows;
+import vn.minerua.lumen.NeuralMotion;
 
 @Mixin(VulkanDevice.class)
 abstract class DeviceMixin {
@@ -17,5 +18,6 @@ abstract class DeviceMixin {
     @Inject(method = "close", at = @At("HEAD"))
     private void lumen$close(CallbackInfo ci) {
         Shadows.close(((VulkanDevice)(Object)this).vkDevice());
+        NeuralMotion.close();
     }
 }

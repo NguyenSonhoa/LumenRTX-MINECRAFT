@@ -6,7 +6,7 @@ Client-side Fabric mod for **Minecraft Java 26.3**. Lumen uses Vulkan ray querie
 
 ## Install
 
-1. Use Java 25 and Fabric Loader 0.19.5 or 0.20.1 with Fabric API 0.165.2+26.3. Add **LumenRTX-0.2.0+26.3.jar** and **Salt’s AA 1.2 for 26.3** to the client mods folder. Remove older duplicates.
+1. Use Java 25 and Fabric Loader 0.19.5 or 0.20.1 with Fabric API 0.165.2+26.3. Add **LumenRTX-0.3.0+26.3.jar** and **Salt’s AA 1.2 for 26.3** to the client mods folder. Remove older duplicates.
 2. For shader packs, use [Iris 1.12.3](https://modrinth.com/mod/iris/version/fvZhQOqk) with [Sodium 0.9.3](https://modrinth.com/mod/sodium/version/tFcTKXDx). The tested shader pack was Complementary Reimagined r5.10.1.
 3. Select Vulkan in Video Settings and restart. For DLSS, download [NVIDIA Streamline 2.14.1](https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.1) for Windows x64. Extract the SDK. Open Video Settings → Anti Aliasing Settings → DLSS Super Resolution → Set up DLSS. Select `bin/x64/nvngx_dlss.dll` and restart.
 4. Enter the Overworld. Select DLSS, DLAA or FSR 3 with Frame Generation, then enable indirect lighting with F10. Rebind controls in Options → Controls → Lumen RTX.
@@ -17,8 +17,34 @@ Client-side Fabric mod for **Minecraft Java 26.3**. Lumen uses Vulkan ray querie
 | F8 | Cycle DLSS Quality, Balanced, Performance, DLAA and Off |
 | F9 | Switch to FSR 3 with Frame Generation or restore the previous method in the same session |
 | F10 | Toggle diffuse path tracing independently of F7 |
+| U | Cycle AUTO → FAST → QUALITY for shadows and path tracing in this session |
+| J | Send performance metrics to NVIDIA NIM for a one-time preset selection |
+| Y | Toggle GPU neural motion refinement for DLSS, DLAA and FSR 3 FG |
+
+## Local neural motion
+
+A small trained network in a Vulkan fragment shader compares current and previous color, depth and neighboring motion vectors. It scores alternative motion at edges, retaining the original on low confidence and limiting corrections to two input pixels before FP16 rounding. It runs before [Streamline DLSS evaluation](https://github.com/NVIDIA-RTX/Streamline/blob/main/docs/ProgrammingGuideDLSS.md) for DLSS Super Resolution and DLAA. In FSR 3 FG mode it refines the presentation motion supplied to [FidelityFX interpolation](https://gpuopen.com/manuals/fsr_sdk/techniques/frame-interpolation-api/). FSR handles intermediate frame synthesis and presentation. NVIDIA weights and libraries remain untouched.
+
+Enabled by default, independent of path tracing and NIM. Toggle Y to compare while moving. Disable at startup with `-Dlumen.disableNeural=true`. This pass costs GPU time and may misclassify motion. The model uses synthetic two-layer motion fields. Reproduce its weights with Python and CPU PyTorch 2.12.1 using `python tools/train_motion.py`. Building the mod uses the checked-in shader weights and requires no Python.
 
 **Frame Generation uses AMD FidelityFX FSR 3.** It switches the upscaler to FSR 3. NVIDIA DLSS Frame Generation and simultaneous DLSS SR with FSR interpolation are unsupported. The on-screen status waits for extra swapchain presents. Presentation counts do not measure display refresh, input latency or FPS gains across different scenes.
+
+## Soft sun shadows
+
+F7 samples a [0.53° solar disc](https://ntrs.nasa.gov/api/citations/20220013453/downloads/TFAWS-2022-Short%20Course-Environments_Vector_Shading_MERGED.pptx.pdf#page=21). A block resting on the ground casts a sharp contact edge. Increasing the gap between the block and the ground widens the penumbra. Lumen uses the surface normal to offset rays, skips emissive receivers and unlit faces, and reduces sunlight as rain increases. The direct shadow is applied in linear light before adding diffuse bounces.
+
+FAST traces 2 shadow rays per eligible pixel, AUTO uses 2 or 4, and QUALITY uses 8. With an Iris pack active, Lumen follows the pack's sun path rotation and limits contact rays to 2.4 blocks. Without a pack, they can reach 10 blocks. The local scene contains solid full cubes. Foliage cutouts, mobs and glass still depend on the game's shader. Try F7 on and off with the camera fixed if your pack already produces deep shadows.
+
+## Adaptive lighting and optional NVIDIA NIM
+
+Start with F10 enabled and DLSS Quality. AUTO adjusts between one and two diffuse paths per pixel using the 90th percentile of intervals between rendered frames. Two slow windows of 90 frames lower the count. Three windows with headroom raise it. FAST fixes the count at one. QUALITY uses three. The default target is 60 rendered FPS, adjustable with `-Dlumen.targetFps=120` (30–240), subject to the game limit. Lumen uses CPU core count, JVM thread availability, the largest L3 cache, camera movement and measured capture cost to schedule scans of loaded blocks.
+
+AUTO works offline. Press **J** in the Overworld after at least 90 steady path-traced frames to request a preset. The client applies only FAST, AUTO or QUALITY. U overrides the suggestion. Errors leave the current preset intact.
+
+- [Local NIM](https://docs.nvidia.com/nim/large-language-models/get-started/quickstart) defaults to `127.0.0.1:8000` and the first model from `/v1/models`. Set `LUMEN_NIM_PORT` to override the port.
+- [NVIDIA hosted inference](https://docs.api.nvidia.com/nim/reference/meta-llama-3_3-70b-instruct-infer) requires `LUMEN_NIM_MODE=cloud` and `NVIDIA_API_KEY` in the launcher environment. It uses `meta/llama-3.3-70b-instruct` by default. Requests may consume account quota. Use a trusted mod profile because other code in that JVM can read environment variables. Keep keys out of files and source control.
+
+Set `LUMEN_NIM_MODEL` to select a model for either service. Each request includes numeric CPU counts and cache size, input resolution, target FPS, median and P90 frame intervals, capture cost, sample count and frame generation state. Images, coordinates, chat and world contents stay local. Requests run in the background with a 30-second cooldown. Only the fixed NVIDIA HTTPS endpoint receives a bearer token.
 
 ## DLSS comparison
 
@@ -76,7 +102,7 @@ See [Salt’s AA quality controls](https://github.com/Salt-and-Fries/Salt-s-Anti
 
 ## Rendering limits
 
-The game rasterizes the primary image. Lumen traces local diffuse paths through opaque full blocks, using map colors, emitted light and sunlight. Two samples per pixel, up to two diffuse bounces, a depth-aware spatial filter and the selected temporal upscaler reduce noise. Results fade between 8 and 14 blocks. Shader packs keep their own lighting and receive short contact shadows. Some noise, light leaks and changes near the range boundary are possible. This version does not trace entities, transparent materials, reflections or the entire world. Path tracing is off by default. Use `-Dlumen.disableRT=true` to disable the ray pass.
+The game rasterizes the primary image. Lumen traces local diffuse paths through opaque full blocks, using map colors, emitted light and sunlight. Each path has up to two diffuse bounces. A spatial filter checks depth, face orientation and approximate color to reduce bleeding between materials. Results fade between 8 and 14 blocks. Shader packs keep their own lighting and receive short contact shadows. Some noise, light leaks and changes near the range boundary are possible. This version does not trace entities, transparent materials, reflections or the entire world. Path tracing is off by default. Use `-Dlumen.disableRT=true` to disable the ray pass.
 
 ## Compatibility
 
@@ -88,4 +114,4 @@ The game rasterizes the primary image. Lumen traces local diffuse paths through 
 
 Use JDK 25 and run `./gradlew clean build` or `.\gradlew.bat clean build` on Windows. Outputs are in `build/libs`. The two JARs are separate. Salt’s AA and Iris compile dependencies are pinned to Modrinth version IDs. Updating either requires rechecking the mixins and in-game results.
 
-The 20 automated tests cover block geometry, native data layout, materials, shader compilation, sunlight and frame counters. The optional cache fix was tested in a separate client session with a real world load, cache flush and normal JVM exit. See [test notes](QA.vi.md).
+Automated tests cover block geometry, native data layout, materials, Vulkan shaders, sunlight, frame counters, adaptive quality and NIM HTTP handling. The optional cache fix was tested in a separate client session with a real world load, cache flush and normal JVM exit. See [test notes](QA.vi.md).

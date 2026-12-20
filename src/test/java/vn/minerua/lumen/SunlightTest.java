@@ -24,5 +24,19 @@ class SunlightTest {
         var iris = Sunlight.of(0, 1, 0, true);
         assertTrue(iris.reach() < vanilla.reach());
         assertTrue(iris.strength() > 0 && iris.strength() < vanilla.strength());
+        assertEquals(vanilla.daylight(), iris.daylight());
+    }
+
+    @Test void penumbraExpandsWithBlockerDistanceAndRainDimsTheDirectLight() {
+        assertEquals(0.00925, 2 * Sunlight.DISC_SLOPE, 0.00001);
+        assertEquals(0.0925, 20 * Sunlight.DISC_SLOPE, 0.0001);
+        for (boolean iris : new boolean[]{false, true}) {
+            var dry = Sunlight.of(0, 1, 0, iris);
+            var wet = Sunlight.of(0, 0.4f, 0, iris);
+            assertEquals(dry.strength() * 0.4f, wet.strength(), 0.0001f);
+            assertEquals(0f, Sunlight.of((float)Math.PI, 1, 0, iris).daylight());
+            assertEquals(0f, Sunlight.of(0, -1, 0, iris).strength());
+            assertEquals(dry.strength(), Sunlight.of(0, 2, 0, iris).strength());
+        }
     }
 }
