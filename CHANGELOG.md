@@ -2,6 +2,8 @@
 
 ## 0.3.1 cho Minecraft Java 26.3 • 20/12/2026
 
+- Đã phát hành công khai JAR, ZIP Nemotron và hai MP4 1080p60. Bản dựng cuối giới thiệu Nemotron ở giây 34. Lượt đo FSR 3 bị gián đoạn nên video không công bố FPS. Một số lần khởi động lại Vulkan thoát ngoài dự kiến. [Kết quả kiểm tra](QA.vi.md).
+
 - Thêm tùy chọn `LUMEN_NIM_MODE=nemotron` để phím J gọi Nemotron 3.5 Super VL. Dịch vụ nhận số liệu hiệu năng và đề xuất FAST, AUTO hoặc QUALITY. AUTO mặc định, cơ chế dựng hình và chế độ NIM cục bộ vẫn giữ nguyên.
 - Bổ sung [cầu nối Windows](tools/nemotron/HUONG-DAN.md) để dùng khóa riêng bên ngoài launcher. Mở Run.bat, gõ khóa, nhấn Ctrl+V hoặc bấm Dán. Cửa sổ che khóa, báo số ký tự và hiển thị kết quả sau khi nhấn J.
 - Thay JAR cũ bằng `LumenRTX-0.3.1+26.3.jar`. Không cần đổi cấu hình đồ họa hay cài thêm trên máy chủ. Cầu nối tùy chọn cũng dùng được với 0.3.0.

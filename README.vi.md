@@ -8,7 +8,7 @@ Mod phía client cho Fabric, Windows x64 và GPU NVIDIA RTX hỗ trợ Vulkan. K
 
 [Trailer 52 giây · 1080p60](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-Web.mp4) · [MP4 chất lượng cao](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-1080p60.mp4) · [Cách bật Nemotron](tools/nemotron/HUONG-DAN.md)
 
-Các cảnh so sánh dùng cùng đường máy quay. Từ giây 10, xem bóng đổ thay đổi khi bật F7. Từ giây 16, xem ánh sáng phản xạ khi bật F10. Số khung game và lượt trình chiếu ở phần FSR 3 được đo riêng khi máy quay đứng yên. Video phát ở 60 fps.
+Các cảnh so sánh dùng cùng đường máy quay. Từ giây 10, xem bóng đổ thay đổi khi bật F7. Từ giây 16, xem ánh sáng phản xạ khi bật F10. Giây 34 giới thiệu Nemotron bằng đồ họa. Video quay với DLSS Quality và xuất ở 60 fps. Lượt đo FSR 3 chưa hoàn tất nên video không công bố kết quả FPS.
 
 ## Cài đặt
 

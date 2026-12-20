@@ -7,6 +7,9 @@ Ngày 20/12/2026 • Minecraft Java 26.3 • Java 25 • Fabric Loader 0.20.1 �
 - Mã trong JAR thật đọc tên mô hình từ cầu nối qua HTTP cục bộ và nhận kết quả AUTO từ dịch vụ giả lập. Chưa kiểm chứng tài khoản, hạn mức hay độ trễ của dịch vụ NVIDIA trực tuyến.
 - Đã chạy JAR trong hồ sơ quay riêng với Vulkan và RTX 4080 SUPER. Iris nhận đủ 96 ảnh màu, 96 ảnh pháp tuyến và 96 ảnh phản chiếu của Lumen Terra. Một lượt chuyển sang FSR 3 FG với pack đầy đủ bị kẹt ở bước trình chiếu của Salt’s AA sau khi có khung tạo thêm. Đã dừng lượt đó. Chưa xác định nguyên nhân. Nếu gặp hiện tượng này, ưu tiên DLSS Quality và giảm tải texture.
 
+- Bản Core nạp 62 ảnh màu khi tắt shader pack và quay lại cả hai trạng thái F7 bằng Vulkan với DLSS Quality. Một số lần khởi động lại Vulkan thoát với mã `0xC0000005`. Chưa xác định nguyên nhân hoặc xác minh đầy đủ labPBR của Core. Không dùng lần game tự chuyển sang OpenGL để so sánh F7.
+- Hai MP4 xuất ở 1920×1080, 3.120 khung trong 52 giây, âm thanh stereo 48 kHz. Giây 34 minh họa cách dùng Nemotron. Không có số đo Frame Generation của phiên bản này.
+
 ## Kiểm thử Lumen RTX 0.3.0
 
 Ngày 20/12/2026 • Minecraft Java 26.3 • Java 25 • Fabric Loader 0.20.1 • Windows x64 • Vulkan • RTX 4080 SUPER • NVIDIA 621.47

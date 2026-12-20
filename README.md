@@ -8,7 +8,7 @@ Client-side Fabric mod for **Minecraft Java 26.3**. Lumen uses Vulkan ray querie
 
 [Trailer · 52 seconds · 1080p60](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-Web.mp4) · [High bitrate MP4](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-1080p60.mp4) · [Nemotron setup](#nemotron-35-super-vl)
 
-The trailer compares the same camera paths in Minecraft 26.3 with and without a shader pack, sun shadows (F7) and indirect lighting (F10). The FSR 3 panel reports separate game-frame and presentation counters from a stationary sample. The video itself plays at 60 fps.
+The trailer compares the same camera paths in Minecraft 26.3 with and without a shader pack, sun shadows (F7) and indirect lighting (F10). At 00:34, a graphic illustrates the optional Nemotron preset selector. The game footage uses DLSS Quality. The 60 fps export is independent of game performance. The FSR 3 benchmark did not finish, so the video reports no FPS results.
 
 ## Install
 
