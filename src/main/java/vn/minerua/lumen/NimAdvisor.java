@@ -15,6 +15,7 @@ import java.util.Map;
 /** One explicit request per key press. Only numeric performance data leaves the client. */
 final class NimAdvisor {
     private static final URI CLOUD = URI.create("https://integrate.api.nvidia.com/v1/");
+    static final String NEMOTRON = "nvidia/nemotron-3.5-super-vl-120b-a12b";
     private static final String TASK = """
             Select the path tracing preset for a real-time game. Reply with exactly one word:
             FAST, AUTO or QUALITY. FAST uses one path per pixel, AUTO adjusts between one and two,
@@ -30,12 +31,12 @@ final class NimAdvisor {
 
     NimAdvisor(Map<String, String> env) {
         String provider = env.getOrDefault("LUMEN_NIM_MODE", "local").strip();
-        model = env.getOrDefault("LUMEN_NIM_MODEL",
+        model = provider.equals("nemotron") ? NEMOTRON : env.getOrDefault("LUMEN_NIM_MODEL",
                 provider.equals("cloud") ? "meta/llama-3.3-70b-instruct" : "").strip();
         if (!model.isEmpty() && !model.matches("[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}"))
             throw new IllegalArgumentException("Invalid model");
         switch (provider) {
-            case "cloud" -> {
+            case "cloud", "nemotron" -> {
                 base = CLOUD;
                 key = env.getOrDefault("NVIDIA_API_KEY", "").strip();
                 if (key.isEmpty() || model.isEmpty()) throw new IllegalArgumentException("Cloud not configured");
@@ -48,6 +49,19 @@ final class NimAdvisor {
             }
             default -> throw new IllegalArgumentException("Invalid provider");
         }
+    }
+
+    String payload(String id, RenderTuning.Stats data) {
+        var gson = new Gson();
+        var messages = List.of(Map.of("role", "system", "content", TASK),
+                Map.of("role", "user", "content", gson.toJson(data)));
+        if (key != null && NEMOTRON.equals(id)) {
+            return gson.toJson(Map.of("model", id, "messages", messages, "temperature", 0,
+                    "max_tokens", 32, "stream", false, "seed", 42,
+                    "chat_template_kwargs", Map.of("enable_thinking", false)));
+        }
+        return gson.toJson(Map.of("model", id, "messages", messages, "temperature", 0,
+                "max_tokens", 16, "stream", false));
     }
 
     HttpRequest request(String body) {
@@ -74,12 +88,7 @@ final class NimAdvisor {
                 id = models.get(0).getAsJsonObject().get("id").getAsString();
                 if (!id.matches("[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}")) throw new IOException("Invalid model");
             }
-            var gson = new Gson();
-            var messages = List.of(Map.of("role", "system", "content", TASK),
-                    Map.of("role", "user", "content", gson.toJson(data)));
-            var body = gson.toJson(Map.of("model", id, "messages", messages, "temperature", 0,
-                    "max_tokens", 16, "stream", false));
-            return parse(send(client, body));
+            return parse(send(client, payload(id, data)));
         }
     }
 

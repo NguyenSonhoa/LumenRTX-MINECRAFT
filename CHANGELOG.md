@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## 0.3.1 cho Minecraft Java 26.3 • 20/12/2026
+
+- Thêm tùy chọn `LUMEN_NIM_MODE=nemotron` để phím J gọi Nemotron 3.5 Super VL. Dịch vụ nhận số liệu hiệu năng và đề xuất FAST, AUTO hoặc QUALITY. AUTO mặc định, cơ chế dựng hình và chế độ NIM cục bộ vẫn giữ nguyên.
+- Bổ sung [cầu nối Windows](tools/nemotron/HUONG-DAN.md) để dùng khóa riêng bên ngoài launcher. Mở Run.bat, gõ khóa, nhấn Ctrl+V hoặc bấm Dán. Cửa sổ che khóa, báo số ký tự và hiển thị kết quả sau khi nhấn J.
+- Thay JAR cũ bằng `LumenRTX-0.3.1+26.3.jar`. Không cần đổi cấu hình đồ họa hay cài thêm trên máy chủ. Cầu nối tùy chọn cũng dùng được với 0.3.0.
+- Thêm trailer 52 giây, ảnh bìa và liên kết trong hai hướng dẫn. Cảnh cầu gỗ dùng vật liệu Lumen Terra 1024× mới cho đèn, trụ, lan can, hoa anh đào và cỏ thấp.
+- Đạt 33 kiểm thử Java và 10 kiểm thử Python, bỏ qua 0. Đã kiểm tra JAR với cầu nối qua HTTP cục bộ và phản hồi giả lập. Chưa thử với khóa NVIDIA thật. Bản dành cho máy khách đã chạy trong hồ sơ thử riêng. [Tệp phát hành v0.3.1](https://github.com/NguyenSonhoa/LumenRTX/releases/tag/v0.3.1).
+
 ## 0.3.0 cho Minecraft Java 26.3 • 20/12/2026
 
 - F7 lấy 2, 4 hoặc 8 mẫu trên đĩa Mặt Trời. Mép bóng rõ ở điểm tiếp xúc, mềm hơn khi vật cản ở xa. Giữ ánh sáng phản xạ riêng và giới hạn tầm bóng bổ sung khi dùng Iris.

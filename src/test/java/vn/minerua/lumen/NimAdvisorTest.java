@@ -19,6 +19,31 @@ class NimAdvisorTest {
             {"choices":[{"finish_reason":"stop","message":{"content":" QUALITY\\n"}}]}
             """;
 
+    @Test void nemotronRequiresExplicitCloudOptInAndUsesOnlyMetrics() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new NimAdvisor(Map.of("LUMEN_NIM_MODE","nemotron")));
+        var client = new NimAdvisor(Map.of("LUMEN_NIM_MODE","nemotron","NVIDIA_API_KEY","test-only"));
+        var body = client.payload(NimAdvisor.NEMOTRON,stats);
+        var req = JsonParser.parseString(body).getAsJsonObject();
+        assertEquals("nvidia/nemotron-3.5-super-vl-120b-a12b",req.get("model").getAsString());
+        assertFalse(req.get("stream").getAsBoolean());
+        assertFalse(req.getAsJsonObject("chat_template_kwargs").get("enable_thinking").getAsBoolean());
+        assertEquals(32,req.get("max_tokens").getAsInt());
+        assertFalse(body.contains("test-only"));
+        assertFalse(body.contains("image_url"));
+        assertEquals(URI.create("https://integrate.api.nvidia.com/v1/chat/completions"),client.request(body).uri());
+        assertEquals("Bearer test-only",client.request(body).headers().firstValue("Authorization").orElseThrow());
+    }
+
+    @Test void localNemotronBridgeCannotForwardTheGameKey() {
+        var local = new NimAdvisor(Map.of("NVIDIA_API_KEY","test-only"));
+        var body = local.payload(NimAdvisor.NEMOTRON,stats);
+        assertFalse(body.contains("chat_template_kwargs"));
+        assertFalse(body.contains("test-only"));
+        assertTrue(local.request(body).headers().firstValue("Authorization").isEmpty());
+        assertEquals("127.0.0.1", local.request(body).uri().getHost());
+    }
+
     @Test void acceptsOnlyOneCompletePreset() {
         assertEquals(RenderTuning.Mode.QUALITY, NimAdvisor.parse(ANSWER));
         for (String bad : new String[]{"AUTO FAST", "1", "quality", "FAST now", "run a command", ""}) {

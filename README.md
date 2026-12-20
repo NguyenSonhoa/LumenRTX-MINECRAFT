@@ -4,9 +4,15 @@ Client-side Fabric mod for **Minecraft Java 26.3**. Lumen uses Vulkan ray querie
 
 [Download the release](https://github.com/NguyenSonhoa/LumenRTX/releases/latest) · [Shadow comparison](#shadow-comparison) · [DLSS comparison](#dlss-comparison) · [Hướng dẫn tiếng Việt](README.vi.md) · [Changelog](CHANGELOG.md)
 
+[![Watch Lumen RTX in Minecraft 26.3, including before and after comparisons](docs/trailer.jpg)](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-Web.mp4)
+
+[Trailer · 52 seconds · 1080p60](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-Web.mp4) · [High bitrate MP4](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-1080p60.mp4) · [Nemotron setup](#nemotron-35-super-vl)
+
+The trailer compares the same camera paths in Minecraft 26.3 with and without a shader pack, sun shadows (F7) and indirect lighting (F10). The FSR 3 panel reports separate game-frame and presentation counters from a stationary sample. The video itself plays at 60 fps.
+
 ## Install
 
-1. Use Java 25 and Fabric Loader 0.19.5 or 0.20.1 with Fabric API 0.165.2+26.3. Add **LumenRTX-0.3.0+26.3.jar** and **Salt’s AA 1.2 for 26.3** to the client mods folder. Remove older duplicates.
+1. Use Java 25 and Fabric Loader 0.19.5 or 0.20.1 with Fabric API 0.165.2+26.3. Add **LumenRTX-0.3.1+26.3.jar** and **Salt’s AA 1.2 for 26.3** to the client mods folder. Remove older duplicates.
 2. For shader packs, use [Iris 1.12.3](https://modrinth.com/mod/iris/version/fvZhQOqk) with [Sodium 0.9.3](https://modrinth.com/mod/sodium/version/tFcTKXDx). The tested shader pack was Complementary Reimagined r5.10.1.
 3. Select Vulkan in Video Settings and restart. For DLSS, download [NVIDIA Streamline 2.14.1](https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.1) for Windows x64. Extract the SDK. Open Video Settings → Anti Aliasing Settings → DLSS Super Resolution → Set up DLSS. Select `bin/x64/nvngx_dlss.dll` and restart.
 4. Enter the Overworld. Select DLSS, DLAA or FSR 3 with Frame Generation, then enable indirect lighting with F10. Rebind controls in Options → Controls → Lumen RTX.
@@ -62,6 +68,16 @@ AUTO works offline. Press **J** in the Overworld after at least 90 steady path-t
 - [NVIDIA hosted inference](https://docs.api.nvidia.com/nim/reference/meta-llama-3_3-70b-instruct-infer) requires `LUMEN_NIM_MODE=cloud` and `NVIDIA_API_KEY` in the launcher environment. It uses `meta/llama-3.3-70b-instruct` by default. Requests may consume account quota. Use a trusted mod profile because other code in that JVM can read environment variables. Keep keys out of files and source control.
 
 Set `LUMEN_NIM_MODEL` to select a model for either service. Each request includes numeric CPU counts and cache size, input resolution, target FPS, median and P90 frame intervals, capture cost, sample count and frame generation state. Images, coordinates, chat and world contents stay local. Requests run in the background with a 30-second cooldown. Only the fixed NVIDIA HTTPS endpoint receives a bearer token.
+
+### Nemotron 3.5 Super VL
+
+The optional [NVIDIA Nemotron model](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/apireference) chooses a lighting preset from numeric performance metrics. **J** makes one request. The GPU handles motion refinement and rendering independently. Hosted requests may use account quota.
+
+1. On Windows, extract the [Nemotron helper ZIP](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/LumenRTX-Nemotron-0.3.1.zip) outside the mods folder. Use Python 3.10+ with Tkinter and keep the launcher's default local NIM settings.
+2. Open **Run.bat**, type your NVIDIA key or press **Ctrl+V** and select **Bật Nemotron**. The entry masks the key and shows its length. Leave the window open. The key stays in the helper process. Clear your clipboard after pasting.
+3. Enable F10 in the Overworld, wait for 90 stable rendered frames and press J. Check the response in the game and the helper window. Use U to override it. Close the helper to stop the loopback service on port 8000. Other local programs that know the protocol could also consume quota while the service is open.
+
+Alternatively, 0.3.1 can call this model directly using `LUMEN_NIM_MODE=nemotron` and `NVIDIA_API_KEY` in the launcher's environment. Use a trusted mod profile. Choose just one connection method. The HTTP and UI checks used simulated responses and no live NVIDIA key. [Helper source and instructions](tools/nemotron/HUONG-DAN.md).
 
 ## DLSS comparison
 

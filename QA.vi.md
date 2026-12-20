@@ -1,4 +1,13 @@
-# Kiểm thử Lumen RTX 0.3.0
+# Kiểm thử Lumen RTX 0.3.1
+
+Ngày 20/12/2026 • Minecraft Java 26.3 • Java 25 • Fabric Loader 0.20.1 • Windows x64
+
+- Gradle chạy lại 33 kiểm thử JUnit, đạt 33, bỏ qua 0. Đã đọc phiên bản trong fabric.mod.json và kiểm tra lớp NimAdvisor trong JAR cuối.
+- Cầu nối đạt 6 kiểm thử HTTP và 4 kiểm thử cửa sổ Tk. Đã thử nhập ký tự, Ctrl+V, nút Dán, phím Enter, nội dung trống, khóa sai và lỗi cổng bận. Kiểm thử dùng clipboard giả.
+- Mã trong JAR thật đọc tên mô hình từ cầu nối qua HTTP cục bộ và nhận kết quả AUTO từ dịch vụ giả lập. Chưa kiểm chứng tài khoản, hạn mức hay độ trễ của dịch vụ NVIDIA trực tuyến.
+- Đã chạy JAR trong hồ sơ quay riêng với Vulkan và RTX 4080 SUPER. Iris nhận đủ 96 ảnh màu, 96 ảnh pháp tuyến và 96 ảnh phản chiếu của Lumen Terra. Một lượt chuyển sang FSR 3 FG với pack đầy đủ bị kẹt ở bước trình chiếu của Salt’s AA sau khi có khung tạo thêm. Đã dừng lượt đó. Chưa xác định nguyên nhân. Nếu gặp hiện tượng này, ưu tiên DLSS Quality và giảm tải texture.
+
+## Kiểm thử Lumen RTX 0.3.0
 
 Ngày 20/12/2026 • Minecraft Java 26.3 • Java 25 • Fabric Loader 0.20.1 • Windows x64 • Vulkan • RTX 4080 SUPER • NVIDIA 621.47
 

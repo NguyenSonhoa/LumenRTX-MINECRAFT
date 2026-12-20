@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'vn.minerua'
-version = '0.3.0+26.3'
+version = '0.3.1+26.3'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 repositories {

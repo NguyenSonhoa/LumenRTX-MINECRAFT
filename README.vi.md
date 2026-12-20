@@ -4,9 +4,15 @@ Mod phía client cho Fabric, Windows x64 và GPU NVIDIA RTX hỗ trợ Vulkan. K
 
 [Tải bản mới nhất](https://github.com/NguyenSonhoa/LumenRTX/releases/latest) · [So sánh bóng đổ](#so-sánh-bóng-đổ) · [So sánh DLSS](#so-sánh-dlss) · [Nhật ký thay đổi](CHANGELOG.md)
 
+[![Trailer Lumen RTX trong Minecraft 26.3](docs/trailer.jpg)](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-Web.mp4)
+
+[Trailer 52 giây · 1080p60](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-Web.mp4) · [MP4 chất lượng cao](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/Lumen-RTX-Minecraft-26.3-1080p60.mp4) · [Cách bật Nemotron](tools/nemotron/HUONG-DAN.md)
+
+Các cảnh so sánh dùng cùng đường máy quay. Từ giây 10, xem bóng đổ thay đổi khi bật F7. Từ giây 16, xem ánh sáng phản xạ khi bật F10. Số khung game và lượt trình chiếu ở phần FSR 3 được đo riêng khi máy quay đứng yên. Video phát ở 60 fps.
+
 ## Cài đặt
 
-1. Dùng Java 25 và Fabric Loader 0.19.5 hoặc 0.20.1. Cài Fabric API 0.165.2+26.3, [Salt’s AA 1.2 cho 26.3](https://modrinth.com/mod/salts-anti-aliasing/version/1.2) và `LumenRTX-0.3.0+26.3.jar`. Chỉ giữ một bản cho mỗi mod.
+1. Dùng Java 25 và Fabric Loader 0.19.5 hoặc 0.20.1. Cài Fabric API 0.165.2+26.3, [Salt’s AA 1.2 cho 26.3](https://modrinth.com/mod/salts-anti-aliasing/version/1.2) và `LumenRTX-0.3.1+26.3.jar`. Chỉ giữ một bản cho mỗi mod.
 2. Để chạy shader pack, thêm [Iris 1.12.3](https://modrinth.com/mod/iris/version/fvZhQOqk) và [Sodium 0.9.3](https://modrinth.com/mod/sodium/version/tFcTKXDx). Đã thử với Complementary Reimagined r5.10.1.
 3. Chọn Vulkan rồi khởi động lại game. Để dùng DLSS, giải nén [Streamline SDK 2.14.1 cho Windows x64](https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.1). Mở Video Settings → Anti Aliasing Settings → DLSS Super Resolution → Set up DLSS. Chọn `bin/x64/nvngx_dlss.dll` rồi mở lại game.
 4. Vào Overworld và chọn DLSS, DLAA hoặc FSR 3 Frame Generation. Bật ánh sáng gián tiếp bằng F10. Có thể đổi phím trong Điều khiển → Lumen RTX.
@@ -64,6 +70,10 @@ Mỗi cặp lấy cùng vùng 440×260 từ hai ảnh chụp trong game, cố đ
 [Tải 12 ảnh gốc 1080p và thanh kéo so sánh (ZIP, 52 MiB)](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.0/LumenRTX-0.3.0-Shadow-1080p.zip). Giải nén rồi mở `index.html` để so bóng đổ, ánh sáng phản xạ và cảnh đêm.
 
 ### NVIDIA NIM tùy chọn
+
+**Nemotron 3.5 Super VL** có thể chọn chất lượng dựa trên hiệu năng. Để giữ khóa ngoài Minecraft, tải [cầu nối Nemotron cho Windows](https://github.com/NguyenSonhoa/LumenRTX/releases/download/v0.3.1/LumenRTX-Nemotron-0.3.1.zip), giải nén ngoài thư mục mods rồi chạy **Run.bat** bằng Python 3.10+ có Tkinter. Gõ khóa, nhấn **Ctrl+V** hoặc chọn **Dán** rồi bấm **Bật Nemotron**. Cửa sổ hiện dấu chấm và đếm ký tự. Giữ cấu hình NIM mặc định của game. Đóng cửa sổ để dừng dịch vụ. [Hướng dẫn chi tiết](tools/nemotron/HUONG-DAN.md).
+
+Từ 0.3.1, có thể kết nối trực tiếp bằng `LUMEN_NIM_MODE=nemotron` và `NVIDIA_API_KEY` trong môi trường của launcher nếu tin cậy tất cả các mod đang dùng. Chỉ chọn một cách kết nối. Cả hai cách đều có thể tiêu hao hạn mức NVIDIA khi nhấn J. Các bài thử dùng phản hồi mô phỏng.
 
 AUTO chạy cục bộ kể cả khi không có NIM. Sau khi bật F10 trong Overworld và chờ ít nhất 90 khung dựng ổn định, nhấn **J** để NIM chọn một trong ba mức trên. Phản hồi hợp lệ được áp dụng trong phiên này. Nhấn **U** để tự chọn lại.
 
